@@ -1,0 +1,61 @@
+Detailed walkthrough — what each major block does and why
+createNew(char[] masterPassword)
+byte[] newSalt = new byte[16]; random.nextBytes(newSalt);
+
+Generates a fresh 16-byte salt. Salt is stored with the vault so the same master password can be converted to the same key later. Salt is not secret.
+
+byte[] derivedKey = KeyDerivation.deriveKey(...)
+
+Runs PBKDF2 on the master password + the new salt (100,000 iterations) producing a 256-bit key. This derivedKey is used for AES.
+
+VaultData initial = new VaultData(); byte[] plaintext = mapper.writeValueAsString(initial).getBytes(...)
+
+Create the initial vault content (empty list) and convert to bytes to encrypt.
+
+AESEncryption.encrypt(derivedKey, plaintext)
+
+Encrypts plaintext bytes with AES-GCM. Returns iv + ciphertext. The IV is random and unique.
+
+Build wrapper map with Base64-encoded salt, iv, and ciphertext and write to file.
+
+We base64 encode because JSON is text; raw bytes don’t go in JSON.
+
+Keep this.key and this.salt in memory for the session so save() can reuse them.
+
+Optionally erase derivedKey if you want to force re-derivation every time (tradeoff: CPU vs. security).
+
+finally { Arrays.fill(plaintext, (byte)0); }
+
+Overwrite plaintext bytes to reduce the window where plaintext sits in heap memory.
+
+open(char[] masterPassword)
+Read file, parse wrapper JSON.
+
+Base64-decode salt, iv, and ciphertext.
+
+KeyDerivation.deriveKey(masterPassword, fileSalt, ...)
+
+Derive key using the file's salt and the provided master password. If the password is wrong, derived key won't match and AES-GCM verification will fail on decryption.
+
+AESEncryption.decrypt(derivedKey, enc)
+
+Decrypts. AES-GCM validates the authentication tag automatically; if tag check fails doFinal throws AEADBadTagException — you should catch this at a higher level and show "incorrect password or file tampered" to the user.
+
+Parse plaintext JSON into VaultData and return it. Also keep this.key and this.salt for session saves.
+
+Sanitize plaintext bytes in finally.
+
+Important operational & security notes (must-reads)
+Master password safety: Prefer char[] over String for master passwords so you can zero out the char array after use.
+
+Iterations: 100_000 is a reasonable baseline today; on fast machines you may safely push higher. Higher iterations → slower derive (less brute-force risk).
+
+Key in memory: This implementation keeps the derived key in memory for convenience. For highest security, derive the key on each operation and then wipe it, but that costs CPU.
+
+Tamper detection: AES-GCM will fail decrypt when ciphertext or tag is modified. Treat that as possible tampering (or wrong password).
+
+Atomic writes: In production, write to a temp file then Files. Move to avoid corrupt writes on crash.
+
+Backup & migration: To change KDF params later, you’ll need a migration story: re-encrypt vault with new salt/params after verifying the password.
+
+Sync: When you add encrypted sync later, remember salt + iv + ciphertext must be synced. Never send derivedKey or master password to server.
