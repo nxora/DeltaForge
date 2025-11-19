@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  import dave.deltaforge.crypto.AESEncryption;
 import dave.deltaforge.crypto.KeyDerivation;
 
+import javax.crypto.AEADBadTagException;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.charset.StandardCharsets;
@@ -29,6 +30,8 @@ public class Vault {
         public Vault(File vaultFile) {
                 this.vaultFile = vaultFile;
         }
+
+
 
         public void createNew(char[] masterPassword) throws Exception {
                  byte[] newSalt = new byte[16];
@@ -93,6 +96,9 @@ public class Vault {
                         this.salt = fileSalt;
 
                         return data;
+//                }catch (AEADBadTagException e) {
+//                        throw new AEADBadTagException("Wrong password or vault modified.");
+//                }
                 } finally {
                         Arrays.fill(plaintext, (byte) 0);
                 }
@@ -133,6 +139,8 @@ public class Vault {
                         this.salt = null;
                 }
         }
+
+
 }
 
 
