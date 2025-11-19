@@ -59,3 +59,4 @@ Atomic writes: In production, write to a temp file then Files. Move to avoid cor
 Backup & migration: To change KDF params later, you’ll need a migration story: re-encrypt vault with new salt/params after verifying the password.
 
 Sync: When you add encrypted sync later, remember salt + iv + ciphertext must be synced. Never send derivedKey or master password to server.
+Made With 💖 By Nexora
