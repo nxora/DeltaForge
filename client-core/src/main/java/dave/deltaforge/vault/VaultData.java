@@ -9,4 +9,7 @@ public class VaultData {
     public List<VaultEntry> getEntries() {
         return entries;
     }
+    public void addEntry(String site, String username, String password){
+        entries.add(new VaultEntry(site,password,username));
+    }
 }

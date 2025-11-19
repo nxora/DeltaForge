@@ -24,12 +24,17 @@ public class Vault {
         private byte[] key;
         private byte[] salt;
 
-        private static final int PBKDF2_ITERATIONS = 100_000;
-        private static final int KEY_LENGTH_BITS = 256;
+        private int kdfIterations = 100_000;
+        private int keyLengthBits = 256;
 
-        public Vault(File vaultFile) {
+
+
+        public Vault(File vaultFile, int iterations, int keyLenBits) {
                 this.vaultFile = vaultFile;
+                this.kdfIterations = iterations;
+                this.keyLengthBits = keyLenBits;
         }
+
 
 
 
@@ -37,7 +42,7 @@ public class Vault {
                  byte[] newSalt = new byte[16];
                 random.nextBytes(newSalt);
 
-                 byte[] derivedKey = KeyDerivation.deriveKey(masterPassword, newSalt, PBKDF2_ITERATIONS, KEY_LENGTH_BITS);
+                 byte[] derivedKey = KeyDerivation.deriveKey(masterPassword, newSalt, kdfIterations, keyLengthBits);
 
                  VaultData initial = new VaultData();
                 byte[] plaintext = mapper.writeValueAsString(initial).getBytes(StandardCharsets.UTF_8);
@@ -49,7 +54,7 @@ public class Vault {
                         wrapper.put("salt", Base64.getEncoder().encodeToString(newSalt));
                         wrapper.put("iv", Base64.getEncoder().encodeToString(enc.iv));
                         wrapper.put("ciphertext", Base64.getEncoder().encodeToString(enc.ciphertext));
-                        wrapper.put("kdfIterations", Integer.toString(PBKDF2_ITERATIONS));
+                        wrapper.put("kdfIterations", Integer.toString(kdfIterations));
                         wrapper.put("kdfAlgo", "PBKDF2WithHmacSHA256");
                         wrapper.put("cipher", "AES/GCM/NoPadding");
 
@@ -83,7 +88,7 @@ public class Vault {
                 byte[] iv = Base64.getDecoder().decode(ivB64);
                 byte[] ciphertext = Base64.getDecoder().decode(ctB64);
 
-                byte[] derivedKey = KeyDerivation.deriveKey(masterPassword, fileSalt, PBKDF2_ITERATIONS, KEY_LENGTH_BITS);
+                byte[] derivedKey = KeyDerivation.deriveKey(masterPassword, fileSalt, kdfIterations, keyLengthBits);
 
                 AESEncryption.EncryptedData enc = new AESEncryption.EncryptedData(iv, ciphertext);
                 byte[] plaintext = AESEncryption.decrypt(derivedKey, enc);
@@ -117,7 +122,7 @@ public class Vault {
                         wrapper.put("salt", Base64.getEncoder().encodeToString(this.salt));
                         wrapper.put("iv", Base64.getEncoder().encodeToString(enc.iv));
                         wrapper.put("ciphertext", Base64.getEncoder().encodeToString(enc.ciphertext));
-                        wrapper.put("kdfIterations", Integer.toString(PBKDF2_ITERATIONS));
+                        wrapper.put("kdfIterations", Integer.toString(kdfIterations));
                         wrapper.put("kdfAlgo", "PBKDF2WithHmacSHA256");
                         wrapper.put("cipher", "AES/GCM/NoPadding");
 
@@ -140,6 +145,34 @@ public class Vault {
                 }
         }
 
+        public static class Builder {
+                private File file;
+                private int iterations = 100_000;
+                private int keyLen = 256;
+
+                public Builder file(File file) {
+                        this.file = file;
+                        return this;
+                }
+
+                public Builder kdfIterations(int i) {
+                        this.iterations = i;
+                        return this;
+                }
+
+                public Builder keyLength(int bits) {
+                        this.keyLen = bits;
+                        return this;
+                }
+
+                public Vault build() {
+                        return new Vault(file, iterations, keyLen);
+                }
+        }
+
+        public static Builder builder() {
+                return new Builder();
+        }
 
 }
 

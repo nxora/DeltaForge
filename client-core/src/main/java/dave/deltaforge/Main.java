@@ -2,60 +2,27 @@ package dave.deltaforge;
 
 import dave.deltaforge.vault.Vault;
 import dave.deltaforge.vault.VaultData;
-import dave.deltaforge.vault.VaultEntry;
 
-import javax.crypto.AEADBadTagException;
 import java.io.File;
-import java.util.Scanner;
 
 public class Main {
-        public static void main(String[] args) {
-            Scanner scanner = new Scanner(System.in);
-            File vaultFile = new File("vault.json");
+    public static void main(String[] args) throws Exception {
+        Vault vault = Vault.builder()
+                .file(new File("vault.json"))
+                .kdfIterations(150_000)
+                .keyLength(256)
+                .build();
 
-            try {
-                System.out.print("Enter master password: ");
-                char[] masterPassword = scanner.nextLine().toCharArray();
+        char[] password = "secret123".toCharArray();
 
-                Vault vault = new Vault(vaultFile);
-                VaultData data;
+        vault.createNew(password);
+        System.out.println("Vault created!");
 
-                if (!vaultFile.exists()) {
-                    System.out.println("No vault found. Creating new vault...");
-                    vault.createNew(masterPassword);
-                    data = new VaultData();
-                } else {
-                    try {
-                        data = vault.open(masterPassword);
-                        System.out.println("Vault opened successfully!");
-                    } catch (AEADBadTagException e) {
-                        System.out.println("\n❌ Incorrect password or vault has been tampered with.");
-                        return;
-                    }
-                }
+        VaultData data = vault.open(password);
+        data.addEntry("gmail", "dave@gmail.com", "superpass123");
 
-                System.out.print("Service name: ");
-                String service = scanner.nextLine();
+        vault.save(data);
 
-                System.out.print("Username: ");
-                String username = scanner.nextLine();
-
-                System.out.print("Password: ");
-                String password = scanner.nextLine();
-
-                VaultEntry entry = new VaultEntry(service, username, password);
-                data.getEntries().add(entry);
-
-                vault.save(data);
-                System.out.println("\nSaved to vault successfully!");
-
-                // Optional: wipe password from memory
-                vault.forgetKey();
-
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
+        System.out.println("Saved. Done!");
     }
-
-
+}
