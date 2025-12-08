@@ -122,4 +122,4 @@ If you have ideas for features (e.g. versioning, auto-lock timers, CLI tool), op
 ### 📄 License
 MIT License — use freely in personal and commercial projects.
 
-Made with ☕ By Nexora
+Made with ☕ By [Daveora](https://github.com/davex-ai)
